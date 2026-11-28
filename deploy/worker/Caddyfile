@@ -1,0 +1,16 @@
+# Automatic HTTPS (Let's Encrypt) for the worker subdomain, reverse-proxied to the worker container.
+# WORKER_DOMAIN comes from the compose environment; defaults to the placeholder below.
+{$WORKER_DOMAIN:worker.example.com} {
+	encode zstd gzip
+
+	# Job payloads are tiny; the worker also enforces 1 MB.
+	request_body {
+		max_size 1MB
+	}
+
+	reverse_proxy worker:8080
+
+	log {
+		output stdout
+	}
+}

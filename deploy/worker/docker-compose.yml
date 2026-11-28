@@ -1,0 +1,59 @@
+# Worker + Caddy on the Hostinger VPS. Run from this directory:
+#   docker compose --env-file .env up -d --build
+#
+# NOT validated in CI (no Docker in the authoring environment) — run
+# `docker compose config` on the VPS first to lint it.
+#
+# Secrets live in ./.env.worker on the VPS (git-ignored by the repo's `.env.*` rule — never commit it).
+services:
+  worker:
+    build:
+      # Build context is the REPO ROOT (the Dockerfile copies pnpm-lock.yaml, packages/, apps/worker/).
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file:
+      - ./.env.worker
+    environment:
+      PORT: "8080"
+    # Optional yt-dlp cookies (a THROWAWAY account's Netscape cookies.txt, kept outside the repo), see
+    # deploy/worker/README.md "Cookies". Then set YTDLP_COOKIES_FILE=/run/secrets/cookies.txt in .env.worker.
+    # volumes:
+    #   - /srv/clipalchemy/cookies.txt:/run/secrets/cookies.txt
+    # Only reachable from Caddy over the compose network; never published on the host.
+    expose:
+      - "8080"
+    # Give in-flight jobs time to finish on `docker compose stop` / redeploys (app grace is 50s).
+    stop_grace_period: 60s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - worker
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Set in ./.env (compose reads it for interpolation) — e.g. WORKER_DOMAIN=worker.yourdomain.com
+      WORKER_DOMAIN: ${WORKER_DOMAIN:?set WORKER_DOMAIN in deploy/worker/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # persists issued TLS certs — don't lose this or you'll hit Let's Encrypt rate limits
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

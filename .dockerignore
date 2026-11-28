@@ -1,0 +1,33 @@
+# Docker build context is the REPO ROOT (see apps/worker/Dockerfile). The worker image needs only:
+# root manifests (package.json, pnpm-lock.yaml, pnpm-workspace.yaml, .npmrc), packages/ and apps/worker/.
+# Everything else is excluded so a dirty checkout is not sent to the daemon.
+
+# VCS / CI / editor
+.git
+.github
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Dependencies and build output (installed fresh inside the image)
+**/node_modules
+**/.next
+**/dist
+**/out
+**/coverage
+**/.turbo
+**/.vercel
+**/*.tsbuildinfo
+**/*.log
+
+# Secrets: never bake env files into an image (compose injects them at runtime).
+# `.env.example` files are harmless but not needed.
+**/.env
+**/.env.*
+
+# Not part of the worker image
+apps/web
+deploy
+docs
+**/*.md
