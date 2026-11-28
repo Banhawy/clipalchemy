@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Auth (Auth.js v5 + @auth/prisma-adapter)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+
+  isAdmin Boolean @default(false)
+
+  // Billing / subscription (Stripe). Kept from the Wasp app.
+  paymentProcessorUserId String?   @unique // Stripe customer id
+  subscriptionStatus     String? // 'active', 'cancel_at_period_end', 'past_due', 'deleted'
+  subscriptionPlan       String? // 'hobby', 'pro'
+  datePaid               DateTime?
+  credits                Int       @default(3)
+
+  accounts         Account[]
+  sessions         Session[]
+  analyses         Analysis[]
+  customCategories CustomCategory[]
+  files            File[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Analysis domain (see CONTEXT.md)
+// ---------------------------------------------------------------------------
+
+/// Lifecycle of an Analysis: pending -> processing -> complete | failed.
+/// Values must stay in sync with `AnalysisStatus` in src/status.ts.
+enum AnalysisStatus {
+  pending
+  processing
+  complete
+  failed
+}
+
+/// One row per user request. There is deliberately NO uniqueness on `sourceUrl`:
+/// cross-request dedup is the worker's analysis cache, not the database.
+/// All result fields are nullable so an Analysis exists before it has an Output.
+model Analysis {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Set when the Analysis was run under a Custom Category (its Analysis Type is then `custom`).
+  customCategoryId String?
+  customCategory   CustomCategory? @relation(fields: [customCategoryId], references: [id], onDelete: SetNull)
+  promptTemplateId String?
+  promptTemplate   PromptTemplate? @relation(fields: [promptTemplateId], references: [id], onDelete: SetNull)
+
+  sourceUrl String
+  platform  String // 'youtube', 'tiktok', 'instagram', 'facebook'
+  /// Analysis Type: 'cooking' | 'face-masks' | 'diy' | 'custom'
+  type      String
+
+  status        AnalysisStatus @default(pending)
+  failureReason String?
+  /// Set once the single credit for this Analysis has been charged (charge-once guarantee).
+  creditCharged Boolean        @default(false)
+  completedAt   DateTime?
+
+  // --- Result fields: all nullable until the worker completes the Analysis ---
+  title                   String?
+  /// The markdown Output.
+  output                  String?
+  thumbnailUrl            String?
+  videoUrl                String?
+  mimeType                String?
+  hasThumbnail            Boolean @default(false)
+  /// cooking / face-masks: [{ name, quantity, unit }]
+  ingredients             Json?
+  /// custom: transcripts
+  transcriptEnglish       String?
+  transcriptOtherLanguage String?
+  /// model_used, cached, compression stats, etc.
+  metadata                Json?
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([customCategoryId])
+}
+
+/// User-defined Category; every Analysis under it has Analysis Type `custom`.
+model CustomCategory {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+  isPublic    Boolean @default(false)
+
+  promptTemplates PromptTemplate[]
+  analyses        Analysis[]
+
+  @@index([userId])
+}
+
+model PromptTemplate {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customCategoryId String
+  customCategory   CustomCategory @relation(fields: [customCategoryId], references: [id], onDelete: Cascade)
+
+  name   String
+  prompt String
+
+  analyses Analysis[]
+
+  @@index([customCategoryId])
+}
+
+// ---------------------------------------------------------------------------
+// Misc app models kept from the Wasp app
+// ---------------------------------------------------------------------------
+
+model File {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name      String
+  type      String
+  key       String
+  uploadUrl String
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Analytics / admin (#42)
+// ---------------------------------------------------------------------------
+
+model DailyStats {
+  id   Int      @id @default(autoincrement())
+  date DateTime @unique @default(now())
+
+  totalViews                Int    @default(0)
+  prevDayViewsChangePercent String @default("0")
+  userCount                 Int    @default(0)
+  paidUserCount             Int    @default(0)
+  userDelta                 Int    @default(0)
+  paidUserDelta             Int    @default(0)
+  totalRevenue              Float  @default(0)
+  totalProfit               Float  @default(0)
+
+  sources PageViewSource[]
+}
+
+model PageViewSource {
+  name String
+  date DateTime @default(now())
+
+  dailyStats   DailyStats? @relation(fields: [dailyStatsId], references: [id])
+  dailyStatsId Int?
+
+  visitors Int
+
+  @@id([date, name])
+}
+
+// ---------------------------------------------------------------------------
+// Payments idempotency (#41)
+// ---------------------------------------------------------------------------
+
+/// One row per Stripe webhook event we have applied. The Stripe event id is the primary key, so
+/// a redelivered event violates the key and is skipped instead of crediting twice.
+model ProcessedStripeEvent {
+  id          String   @id // Stripe event id (evt_...)
+  type        String
+  processedAt DateTime @default(now())
+}

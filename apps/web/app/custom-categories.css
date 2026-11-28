@@ -1,0 +1,307 @@
+/*
+ * Custom Categories, Prompt Templates and public sharing (slices #39 / #40).
+ * Uses the tokens from globals.css / categories.css (--bg, --fg, --muted, --accent, --border,
+ * --surface, --danger, --success, --warning). Class prefix: cc-*.
+ */
+
+.cc-page {
+  width: 100%;
+  max-width: 50rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.cc-head h1 {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.15;
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.cc-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.cc-panel h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+
+.cc-danger {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+}
+
+.cc-note {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--warning);
+  border-radius: 0.6rem;
+  color: var(--warning);
+  font-size: 0.9rem;
+}
+
+.cc-link {
+  color: var(--accent);
+}
+
+/* --- cards on /categories ------------------------------------------------- */
+.cc-card-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cc-new-card {
+  border-style: dashed;
+  justify-content: center;
+}
+
+/* --- forms ------------------------------------------------------------------ */
+.cc-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.cc-textarea {
+  resize: vertical;
+  min-height: 5rem;
+  font-family: inherit;
+}
+
+select.text-input {
+  appearance: auto;
+}
+
+.cc-field-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+.cc-form .text-input[aria-invalid="true"],
+.cc-textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.cc-saved {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--success);
+}
+
+.cc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.cc-btn {
+  width: auto;
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cc-btn:focus-visible,
+.cc-template summary:focus-visible,
+.cc-link:focus-visible,
+.cc-share-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #0b0b0f;
+  font-weight: 600;
+}
+
+.cc-btn-danger-outline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.cc-confirm {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border: 1px solid var(--danger);
+  border-radius: 0.75rem;
+}
+
+.cc-confirm-text {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* --- prompt templates ------------------------------------------------------- */
+.cc-template-list {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.cc-template {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.25rem 1rem 0.75rem;
+}
+
+.cc-template summary {
+  cursor: pointer;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0;
+  list-style-position: outside;
+}
+
+.cc-template-name {
+  font-weight: 600;
+}
+
+.cc-template-preview {
+  color: var(--muted);
+  font-size: 0.85rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cc-template[open] .cc-template-preview {
+  display: none;
+}
+
+.cc-template-delete {
+  margin-top: 0.75rem;
+}
+
+.cc-add {
+  margin-top: 0.75rem;
+  border-style: dashed;
+}
+
+/* --- sharing (#40) ---------------------------------------------------------- */
+.cc-visibility {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cc-visibility ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.cc-share {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.cc-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cc-share-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* --- public pages (#40) ------------------------------------------------------- */
+.cc-banner {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--warning);
+  border-radius: 0.6rem;
+  color: var(--warning);
+  font-size: 0.9rem;
+}
+
+.cc-public-grid {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.cc-public-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+a.cc-public-card:hover {
+  border-color: var(--accent);
+}
+
+a.cc-public-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-public-card .thumb {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.cc-public-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cc-public-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.cc-public-head {
+  width: 100%;
+  max-width: 62rem;
+}
+
+@media (max-width: 640px) {
+  .cc-panel {
+    padding: 1.1rem;
+  }
+}
+
+.cc-public-title-h1 {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.15;
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.cc-public-foot {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+}

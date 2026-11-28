@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# build outputs
+.next
+out
+dist
+.turbo
+coverage
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+
+# next
+next-env.d.ts
+
+# misc
+.DS_Store
+*.log
+.vercel
